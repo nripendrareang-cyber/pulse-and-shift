@@ -1,0 +1,53 @@
+{
+  "name": "Pulse & Shift — Command Center",
+  "short_name": "Pulse & Shift",
+  "description": "Mobile-first Hybrid Office/Personal Command Center with Voice-to-Task capture.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0d9488",
+  "lang": "en-IN",
+  "categories": ["productivity", "medical", "utilities"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Office Command Center",
+      "short_name": "Office",
+      "url": "./index.html#office",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Personal & Commute",
+      "short_name": "Personal",
+      "url": "./index.html#personal",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Daily Summary & Backup",
+      "short_name": "Summary",
+      "url": "./index.html#summary",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

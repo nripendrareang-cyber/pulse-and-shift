@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d9488" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Pulse &amp; Shift" />
+  <meta name="description" content="Mobile-first Hybrid Office/Personal Command Center &amp; Voice-to-Task PWA." />
+  <title>Pulse &amp; Shift — Command Center</title>
+
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+  <!-- Tailwind CSS CDN for rapid zero-build styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (window.tailwind) {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              teal: {
+                500: '#14b8a6',
+                600: '#0d9488',
+                700: '#0f766e'
+              }
+            }
+          }
+        }
+      };
+    }
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sticky Mobile App Header -->
+    <header class="app-header">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="icons/icon.svg" alt="Pulse &amp; Shift" class="w-9 h-9 rounded-xl shrink-0 shadow-sm" />
+          <div class="min-w-0">
+            <h1 class="text-[16px] font-bold leading-tight tracking-tight truncate text-primary">
+              Pulse &amp; Shift
+            </h1>
+            <p id="header-subtitle" class="text-[11px] font-medium text-muted truncate">
+              Office Command Center
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="offline-pill" class="hidden status-pill status-warn text-[10px] px-2 py-0.5">
+            <span class="status-dot"></span>Offline
+          </span>
+          <button
+            id="theme-toggle-btn"
+            class="ps-icon-btn"
+            type="button"
+            aria-label="Toggle dark or light mode"
+            title="Toggle theme"
+          >
+            <svg id="icon-sun" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <svg id="icon-moon" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Scrollable Tab Content -->
+    <main class="app-main" id="app-main">
+      <!-- TAB 1: OFFICE COMMAND CENTER -->
+      <section id="tab-office" class="tab-view space-y-4" aria-label="Office Command Center">
+        <!-- Quick KPI Strip -->
+        <div id="office-kpi-strip" class="grid grid-cols-3 gap-2"></div>
+
+        <!-- Sample Data Notice Banner (auto-hidden if cleared) -->
+        <div id="sample-banner" class="ps-subtle px-3 py-2 flex items-center justify-between gap-2 hidden">
+          <p class="text-[12px] text-secondary leading-snug">
+            Showing sample data for quick testing.
+          </p>
+          <button type="button" id="banner-clear-sample" class="text-[12px] font-bold text-accent whitespace-nowrap px-2 py-1">
+            Clear
+          </button>
+        </div>
+
+        <!-- Staff & Duty Status Board -->
+        <div class="ps-card p-3.5">
+          <div class="flex items-center justify-between mb-2.5">
+            <div>
+              <h2 class="text-[15px] font-bold text-primary leading-tight">Staff &amp; Duty Board</h2>
+              <p class="text-[11px] text-muted">Tap card to cycle status</p>
+            </div>
+            <button type="button" id="btn-add-staff" class="ps-btn ps-btn-secondary !min-h-[36px] !px-3 !text-[12px]">
+              + Staff
+            </button>
+          </div>
+          <div id="staff-list" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- Facility & Stock RYG Tracker -->
+        <div class="ps-card p-3.5">
+          <div class="flex items-center justify-between mb-2.5">
+            <div>
+              <h2 class="text-[15px] font-bold text-primary leading-tight">Facility &amp; Stock Tracker</h2>
+              <p class="text-[11px] text-muted">Tap to cycle OK · Low · Critical</p>
+            </div>
+            <button type="button" id="btn-add-stock" class="ps-btn ps-btn-secondary !min-h-[36px] !px-3 !text-[12px]">
+              + Item
+            </button>
+          </div>
+          <div id="stock-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Office Action Checklist -->
+        <div class="ps-card p-3.5">
+          <div class="flex items-center justify-between mb-2.5">
+            <div>
+              <h2 class="text-[15px] font-bold text-primary leading-tight">Office Action Checklist</h2>
+              <p class="text-[11px] text-muted" id="office-task-subtitle">Prioritized tasks</p>
+            </div>
+            <button type="button" id="btn-add-office-task" class="ps-btn ps-btn-primary !min-h-[36px] !px-3 !text-[12px]">
+              + Task
+            </button>
+          </div>
+          <div id="office-task-list" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PERSONAL & COMMUTE -->
+      <section id="tab-personal" class="tab-view hidden space-y-4" aria-label="Personal and Commute">
+        <!-- Monthly Commute & Fuel Summary -->
+        <div class="ps-card p-4" style="background: linear-gradient(135deg, #0f172a 0%, #0f766e 100%); color: #f8fafc; border-color: transparent;">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <p class="text-[11px] uppercase tracking-wider font-semibold text-teal-200">This Month</p>
+              <h2 class="text-[16px] font-bold">Commute &amp; Fuel Summary</h2>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/15 tabular-nums" id="commute-month-label">Dec 2026</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center" id="commute-summary-metrics"></div>
+          <div class="mt-3 pt-2.5 border-t border-white/15 flex items-center justify-between text-[11px] text-teal-100" id="commute-vehicle-split"></div>
+        </div>
+
+        <!-- Quick Commute Actions -->
+        <div class="ps-card p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[15px] font-bold text-primary">Log Commute / Fuel</h2>
+            <span class="text-[11px] text-muted" id="quick-km-hint">Default 120 km</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="btn-quick-roundtrip" class="ps-btn ps-btn-primary text-[13px] !px-2">
+              + <span id="quick-km-value">120</span> km Trip
+            </button>
+            <button type="button" id="btn-add-fuel" class="ps-btn ps-btn-secondary text-[13px] !px-2">
+              + Fuel / CNG
+            </button>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" id="btn-add-custom-km" class="ps-btn ps-btn-secondary flex-1 !min-h-[40px] !text-[12px]">
+              + Custom Distance
+            </button>
+          </div>
+        </div>
+
+        <!-- Recent Vehicle & Commute Log -->
+        <div class="ps-card p-3.5">
+          <div class="flex items-center justify-between mb-2.5">
+            <h2 class="text-[15px] font-bold text-primary">Vehicle Log</h2>
+            <div class="flex gap-1" id="vehicle-filter-chips">
+              <button type="button" class="chip active !min-h-[28px] !px-2.5 !text-[11px]" data-vfilter="all">All</button>
+              <button type="button" class="chip !min-h-[28px] !px-2.5 !text-[11px]" data-vfilter="car">Car</button>
+              <button type="button" class="chip !min-h-[28px] !px-2.5 !text-[11px]" data-vfilter="scooter">Scooter</button>
+            </div>
+          </div>
+          <div id="vehicle-log-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Personal & Family Errands -->
+        <div class="ps-card p-3.5">
+          <div class="flex items-center justify-between mb-2.5">
+            <div>
+              <h2 class="text-[15px] font-bold text-primary">Personal &amp; Family</h2>
+              <p class="text-[11px] text-muted">Errands &amp; recurring bills</p>
+            </div>
+            <button type="button" id="btn-add-personal-task" class="ps-btn ps-btn-primary !min-h-[36px] !px-3 !text-[12px]">
+              + Errand
+            </button>
+          </div>
+          <div class="flex gap-1.5 mb-2.5" id="personal-filter-chips">
+            <button type="button" class="chip active !min-h-[30px] !px-2.5 !text-[11px]" data-pfilter="all">All</button>
+            <button type="button" class="chip !min-h-[30px] !px-2.5 !text-[11px]" data-pfilter="errand">Errands</button>
+            <button type="button" class="chip !min-h-[30px] !px-2.5 !text-[11px]" data-pfilter="bill">Bills</button>
+          </div>
+          <div id="personal-task-list" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: DAILY SUMMARY & BACKUP -->
+      <section id="tab-summary" class="tab-view hidden space-y-4" aria-label="Daily Summary and Backup">
+        <!-- End-of-Day Digest -->
+        <div class="ps-card p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-accent">End-of-Day Digest</p>
+              <h2 class="text-[17px] font-bold text-primary" id="summary-date">Today</h2>
+            </div>
+            <span class="status-pill status-ok" id="summary-health-badge">
+              <span class="status-dot"></span>Ready
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2" id="summary-kpi-grid"></div>
+
+          <div id="summary-alerts-box" class="space-y-1.5"></div>
+        </div>
+
+        <!-- WhatsApp Share Card -->
+        <div class="ps-card p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[15px] font-bold text-primary">WhatsApp Status Report</h2>
+            <button type="button" id="btn-toggle-wa-preview" class="text-[12px] font-semibold text-accent">
+              Show Preview
+            </button>
+          </div>
+          <pre id="wa-preview" class="hidden ps-subtle p-3 text-[11px] leading-relaxed whitespace-pre-wrap break-words text-secondary max-h-56 overflow-y-auto font-mono"></pre>
+          <button type="button" id="btn-copy-whatsapp" class="ps-btn ps-btn-primary w-full">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            Copy WhatsApp Summary
+          </button>
+        </div>
+
+        <!-- Data Portability -->
+        <div class="ps-card p-3.5 space-y-2.5">
+          <div>
+            <h2 class="text-[15px] font-bold text-primary">Backup &amp; Export</h2>
+            <p class="text-[11px] text-muted">100% local on this phone. Export anytime.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="btn-export-csv" class="ps-btn ps-btn-secondary !text-[13px]">
+              Export CSV
+            </button>
+            <button type="button" id="btn-backup-json" class="ps-btn ps-btn-secondary !text-[13px]">
+              Backup JSON
+            </button>
+          </div>
+          <label class="ps-btn ps-btn-secondary w-full cursor-pointer !text-[13px]" for="input-restore-json">
+            Restore JSON Backup
+            <input type="file" id="input-restore-json" accept="application/json,.json" class="hidden" />
+          </label>
+        </div>
+
+        <!-- Settings -->
+        <div class="ps-card p-3.5 space-y-3">
+          <h2 class="text-[15px] font-bold text-primary">App Settings</h2>
+
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-[13px] font-semibold text-primary">Default Round-Trip (km)</p>
+              <p class="text-[11px] text-muted">Quick-add button on Personal tab</p>
+            </div>
+            <input id="setting-default-km" type="number" min="1" max="2000" class="ps-input !w-24 text-center tabular-nums" />
+          </div>
+
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-[13px] font-semibold text-primary">Voice Language</p>
+              <p class="text-[11px] text-muted">Speech recognition accent</p>
+            </div>
+            <select id="setting-voice-lang" class="ps-input !w-32 text-[13px]">
+              <option value="en-IN">English (IN)</option>
+              <option value="en-US">English (US)</option>
+            </select>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 pt-1 border-t border-theme">
+            <div>
+              <p class="text-[13px] font-semibold text-primary">Dark Mode</p>
+              <p class="text-[11px] text-muted">High-contrast night theme</p>
+            </div>
+            <button type="button" id="setting-theme-btn" class="ps-btn ps-btn-secondary !min-h-[38px] !px-4 !text-[12px]">
+              Switch
+            </button>
+          </div>
+
+          <div class="pt-2 border-t border-theme grid grid-cols-2 gap-2">
+            <button type="button" id="btn-clear-sample" class="ps-btn ps-btn-danger !text-[12px]">
+              Clear Sample Data
+            </button>
+            <button type="button" id="btn-load-sample" class="ps-btn ps-btn-secondary !text-[12px]">
+              Reload Sample
+            </button>
+          </div>
+          <p class="text-[11px] text-muted text-center pt-1">
+            Pulse &amp; Shift PWA · Offline-ready local storage
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Persistent Floating Voice-to-Task Dock + Bottom Nav -->
+    <div class="bottom-dock" id="bottom-dock">
+      <!-- Smart Routing Preview Tray (shown while typing/speaking) -->
+      <div id="voice-preview" class="voice-preview hidden">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-[11px] font-semibold text-muted">Route to:</span>
+            <button type="button" class="chip !min-h-[28px] !px-2.5 !text-[11px]" data-override-cat="office">Office</button>
+            <button type="button" class="chip !min-h-[28px] !px-2.5 !text-[11px]" data-override-cat="personal">Personal</button>
+            <button type="button" class="chip !min-h-[28px] !px-2.5 !text-[11px]" data-override-cat="vehicle">Vehicle</button>
+          </div>
+          <button type="button" id="voice-cancel-btn" class="text-[12px] font-semibold text-muted px-1">
+            Clear
+          </button>
+        </div>
+        <div id="voice-meta-tags" class="flex items-center justify-between gap-2">
+          <div id="voice-parsed-pills" class="flex items-center gap-1.5 flex-wrap text-[11px]"></div>
+          <button type="button" id="voice-save-btn" class="ps-btn ps-btn-primary !min-h-[34px] !px-3.5 !text-[12px] shrink-0">
+            Save
+          </button>
+        </div>
+      </div>
+
+      <!-- Listening Indicator Strip -->
+      <div id="listening-strip" class="hidden px-3 py-1.5 bg-red-500/10 border-b border-red-500/20 flex items-center justify-between">
+        <span class="text-[12px] font-semibold text-red-600 dark:text-red-400 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+          Listening… speak your task, stock, or fuel log
+        </span>
+        <button type="button" id="listening-stop-btn" class="text-[11px] font-bold text-red-600 dark:text-red-400 px-2">Stop</button>
+      </div>
+
+      <!-- Main Voice + Text Capture Bar -->
+      <div class="voice-bar">
+        <button
+          type="button"
+          id="mic-btn"
+          class="mic-btn"
+          aria-label="Start voice capture"
+          title="Voice capture"
+        >
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="23"></line>
+            <line x1="8" y1="23" x2="16" y2="23"></line>
+          </svg>
+        </button>
+
+        <form id="voice-form" class="flex-1 flex items-center gap-1.5 min-w-0">
+          <input
+            id="voice-input"
+            type="text"
+            class="ps-input !rounded-full !py-2 !px-3.5 !min-h-[44px] text-[14px]"
+            placeholder="Speak or type task, fuel, km..."
+            autocomplete="off"
+          />
+          <button
+            type="submit"
+            id="voice-send-btn"
+            class="ps-icon-btn !w-11 !h-11 !rounded-full !bg-teal-600 !text-white !border-transparent"
+            aria-label="Save task"
+            title="Save"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="19" x2="12" y2="5"></line>
+              <polyline points="5 12 12 5 19 12"></polyline>
+            </svg>
+          </button>
+        </form>
+      </div>
+
+      <!-- Bottom Navigation Bar -->
+      <nav class="bottom-nav" aria-label="Main navigation">
+        <button type="button" class="nav-tab active" data-tab="office" aria-current="page">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 21h18"></path>
+            <path d="M5 21V7l8-4v18"></path>
+            <path d="M19 21V11l-6-4"></path>
+            <path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"></path>
+          </svg>
+          <span>Office</span>
+          <span id="nav-badge-office" class="nav-badge hidden">0</span>
+        </button>
+
+        <button type="button" class="nav-tab" data-tab="personal">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path>
+            <circle cx="7" cy="17" r="2"></circle>
+            <path d="M9 17h6"></path>
+            <circle cx="17" cy="17" r="2"></circle>
+          </svg>
+          <span>Personal</span>
+        </button>
+
+        <button type="button" class="nav-tab" data-tab="summary">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+            <polyline points="10 9 9 9 8 9"></polyline>
+          </svg>
+          <span>Summary</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Reusable Bottom Sheet Modal -->
+  <div id="sheet-backdrop" class="sheet-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="sheet-panel" id="sheet-panel">
+      <div class="sheet-handle"></div>
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="sheet-title" class="text-[16px] font-bold text-primary">Modal</h3>
+        <button type="button" id="sheet-close-btn" class="ps-icon-btn !w-9 !h-9" aria-label="Close">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div id="sheet-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite">
+    <span id="toast-message">Saved</span>
+    <button type="button" id="toast-action" class="hidden text-teal-400 dark:text-teal-700 font-bold text-[12px] uppercase tracking-wide"></button>
+  </div>
+
+  <script src="voice-parser.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
